@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Personal Fitness Coach & Squat Analyzer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- MediaPipe Pose CDN Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0b0f19',
+                        cardBg: '#131c2e',
+                        borderCol: '#23304a'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-[#111827]/90 backdrop-blur border-b border-slate-800 sticky top-0 z-50 px-6 py-3.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-emerald-500 flex items-center justify-center font-black text-xl shadow-lg shadow-indigo-500/20">
+                    🏋️
+                </div>
+                <div>
+                    <h1 class="text-lg font-black tracking-tight text-white flex items-center gap-2">
+                        AI Personal Fitness Coach
+                        <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">IEEE 2026 Spec</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Arsh Mittal • Real-Time Squat Biomechanics, Recommendation & Nutrition System</p>
+                </div>
+            </div>
+
+            <!-- User Auth & Session Status -->
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-300">Local On-Device Engine</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div id="userBadge" class="flex items-center gap-2 bg-indigo-950/60 border border-indigo-800/60 px-3 py-1.5 rounded-xl text-xs">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-[11px] text-white">👤</span>
+                        <span id="navUserName" class="font-semibold text-slate-200">Arsh Mittal</span>
+                    </div>
+
+                    <button id="btnOpenAuthModal" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition shadow flex items-center gap-1.5">
+                        <span id="authButtonText">Switch User</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Subheader Module Nav Tabs -->
+    <div class="bg-[#0f172a] border-b border-slate-800/80 px-6 py-2 sticky top-[69px] z-40 overflow-x-auto">
+        <div class="max-w-7xl mx-auto flex gap-1.5 min-w-max">
+            <button data-tab="intro" class="nav-tab-btn active px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm">
+                <span>📖</span> App Introduction
+            </button>
+            <button data-tab="squat" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>📹</span> Squat Analyzer
+            </button>
+            <button data-tab="profile" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>👤</span> Profile & Assessment
+            </button>
+            <button data-tab="workout" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>📋</span> Workout Recommendations
+            </button>
+            <button data-tab="nutrition" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>🥗</span> Nutrition Guidance
+            </button>
+            <button data-tab="progress" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>📈</span> Progress Tracker
+            </button>
+            <button data-tab="chat" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>🤖</span> AI Coach Chat
+            </button>
+            <button data-tab="evaluation" class="nav-tab-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-2">
+                <span>🔬</span> System Evaluation
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl mx-auto w-full p-6">
+
+        <!-- TAB 0: APP INTRODUCTION & SYSTEM TOUR -->
+        <section id="tab-intro" class="tab-panel">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 border border-indigo-900/50 p-8 md:p-12 mb-8 shadow-2xl">
+                <div class="absolute -right-16 -top-16 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-mono mb-4">
+                        <span>✨</span> IEEE 2026 Research Specification
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-black tracking-tight text-white leading-tight">
+                        AI Personal Fitness Coach
+                    </h2>
+                    <p class="text-base md:text-lg text-indigo-200/80 font-medium mt-2">
+                        An Intelligent System for Personalized Workout, Exercise Form Correction, and Nutrition Guidance
+                    </p>
+                    <p class="text-sm text-slate-400 mt-4 leading-relaxed">
+                        Authored by <strong>Arsh Mittal</strong> (Department of Computer Science & Engineering, 2026). 
+                        This platform unites on-device computer vision pose estimation, multi-factor exercise scoring, 
+                        clinical Mifflin–St Jeor energy estimation, longitudinal tracking, and interactive AI coaching 
+                        into an integrated, privacy-first fitness system.
+                    </p>
+
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                        <button id="btnLaunchSquatFromIntro" class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
+                            <span>📹</span> Launch Squat Analyzer
+                        </button>
+                        <button id="btnOpenAuthFromIntro" class="px-5 py-3 bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-sm font-semibold transition">
+                            🔑 Sign In / Register Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works & Key Modular Components -->
+            <div class="mb-10">
+                <div class="text-center max-w-2xl mx-auto mb-8">
+                    <h3 class="text-2xl font-black text-white">How the System Works</h3>
+                    <p class="text-xs text-slate-400 mt-1">Based on the 7 modular architecture layers defined in Section V & VI</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Step 1 -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-indigo-500 transition shadow-lg flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-black text-lg mb-3">
+                                01
+                            </div>
+                            <h4 class="text-base font-bold text-white">On-Device Pose Vision</h4>
+                            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                                Uses MediaPipe Pose to extract 33 anatomical 3D landmarks directly in the browser via WebGL. Zero video upload ensures total privacy and under 25ms real-time latency.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] font-mono text-indigo-400">
+                            &gt; MediaPipe 3D Keypoints
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-emerald-500 transition shadow-lg flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black text-lg mb-3">
+                                02
+                            </div>
+                            <h4 class="text-base font-bold text-white">Squat Biomechanics</h4>
+                            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                                Computes joint angles $\theta = \arccos(\dots)$, tracks movement phases (Standing $\to$ Bottom $\to$ Ascent), and evaluates depth ($\le 95^\circ$), knee cave, and trunk lean ($\le 42^\circ$) with live speech cues.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] font-mono text-emerald-400">
+                            &gt; Biomechanical Form Rules
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-cyan-500 transition shadow-lg flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-black text-lg mb-3">
+                                03
+                            </div>
+                            <h4 class="text-base font-bold text-white">Adaptive Recommendation</h4>
+                            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                                Ranks candidate exercises via multi-factor objective function: $S(e) = w_g G(e) + w_l L(e) + w_p P(e) + w_q Q(e) - w_r R(e)$ tailored to equipment, fitness goals, and recovery constraints.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] font-mono text-cyan-400">
+                            &gt; Multi-Factor Scoring
+                        </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 hover:border-amber-500 transition shadow-lg flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-lg mb-3">
+                                04
+                            </div>
+                            <h4 class="text-base font-bold text-white">Nutrition & AI Assistant</h4>
+                            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                                Calculates BMR via Mifflin–St Jeor, determines macro distribution (Protein/Carb/Fat), logs sets to SQLite, and provides interactive AI coaching with safety guardrails against injury diagnosis.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] font-mono text-amber-400">
+                            &gt; Clinical BMR & Safety Layer
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mathematical Foundations Box -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl mb-6">
+                <h4 class="text-sm font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                    <span>📐</span> Core Mathematical Formulations from the Paper
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60">
+                        <div class="font-bold text-indigo-400 mb-1">Joint Angle Calculation</div>
+                        <code class="text-slate-200 block bg-slate-900 p-2 rounded border border-slate-800 my-1 font-mono">
+                            θ = arccos(((A-B)·(C-B)) / (||A-B|| ||C-B||))
+                        </code>
+                        <p class="text-slate-400 mt-1">Calculates 3D knee flexion and hip flexion in degrees for phase transitions.</p>
+                    </div>
+
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60">
+                        <div class="font-bold text-emerald-400 mb-1">Workout Ranking Formula</div>
+                        <code class="text-slate-200 block bg-slate-900 p-2 rounded border border-slate-800 my-1 font-mono">
+                            S(e) = wg·G + wl·L + wp·P + wq·Q - wr·R
+                        </code>
+                        <p class="text-slate-400 mt-1">Weights goal suitability, experience, equipment, history, and risk penalties.</p>
+                    </div>
+
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/60">
+                        <div class="font-bold text-amber-400 mb-1">Mifflin–St Jeor Equation</div>
+                        <code class="text-slate-200 block bg-slate-900 p-2 rounded border border-slate-800 my-1 font-mono">
+                            BMR = 10W + 6.25H - 5A + s
+                        </code>
+                        <p class="text-slate-400 mt-1">Estimates resting metabolic rate where s=+5 for men and -161 for women.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: SQUAT ANALYZER -->
+        <section id="tab-squat" class="tab-panel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- Left Column: Camera / Canvas Viewport -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                    <span>Real-Time Biomechanical Camera</span>
+                                </h3>
+                                <p class="text-xs text-slate-400">Position camera 2–3 meters away, side or 45° angle</p>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer bg-slate-800 px-2.5 py-1 rounded border border-slate-700">
+                                    <input type="checkbox" id="voiceToggle" checked class="rounded accent-indigo-600">
+                                    <span>Voice Coach</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Video / Canvas Container -->
+                        <div class="video-canvas-container mx-auto">
+                            <video id="webcamVideo" playsinline muted class="hidden"></video>
+                            <canvas id="outputCanvas" width="640" height="480"></canvas>
+                        </div>
+
+                        <!-- Camera Control Actions -->
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <button id="btnStartCamera" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg transition flex items-center gap-1.5">
+                                    <span>▶ Start Webcam</span>
+                                </button>
+                                <button id="btnStartSim" class="px-3.5 py-2 bg-indigo-600/80 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-indigo-400/30">
+                                    <span>⚡ Simulation Mode</span>
+                                </button>
+                                <button id="btnStopCamera" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition">
+                                    Stop
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button id="btnResetSquat" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl text-xs font-bold transition border border-slate-700">
+                                    Reset Count
+                                </button>
+                                <button id="btnSaveWorkout" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg transition flex items-center gap-1.5">
+                                    <span>💾 Save Set</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Coaching Audio & Verbal Feedback Box -->
+                    <div class="bg-gradient-to-r from-slate-900 to-indigo-950/40 border border-indigo-900/40 rounded-xl p-4 flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xl shrink-0 border border-indigo-500/30">
+                            📢
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Live AI Coaching Cue</div>
+                            <div id="statLiveCue" class="text-sm font-semibold text-slate-100 mt-0.5">
+                                Stand facing camera to start squat analysis.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Real-Time Biomechanics & Rep Table -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+
+                    <!-- Live Metrics Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-center">
+                            <div class="text-[11px] uppercase font-bold text-slate-400">Total Reps</div>
+                            <div id="statReps" class="text-3xl font-black text-indigo-400 mt-1">0</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-center">
+                            <div class="text-[11px] uppercase font-bold text-emerald-400">Clean Reps</div>
+                            <div id="statCleanReps" class="text-3xl font-black text-emerald-400 mt-1">0</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-center col-span-2 sm:col-span-1">
+                            <div class="text-[11px] uppercase font-bold text-amber-400">Accuracy</div>
+                            <div id="statAccuracy" class="text-3xl font-black text-amber-400 mt-1">100%</div>
+                        </div>
+                    </div>
+
+                    <!-- Joint Angle Telemetry Cards -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Knee Angle</div>
+                            <div id="statKneeAngle" class="text-xl font-mono font-bold text-white mt-0.5">180°</div>
+                            <div class="text-[9px] text-slate-500 mt-0.5">Target: ≤ 95°</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Trunk Lean</div>
+                            <div id="statTrunkAngle" class="text-xl font-mono font-bold text-white mt-0.5">0°</div>
+                            <div class="text-[9px] text-slate-500 mt-0.5">Safe: ≤ 42°</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Movement Phase</div>
+                            <div id="statPhase" class="text-sm font-bold text-cyan-400 mt-1.5 uppercase">STANDING</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Reps Log Table -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Live Repetition Log (Current Set)</h4>
+                            <span class="text-[10px] text-slate-500 font-mono">Biomechanical Verifications</span>
+                        </div>
+                        <div class="overflow-y-auto max-h-[220px] flex-1">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                                        <th class="py-1">Rep</th>
+                                        <th class="py-1">Min Knee</th>
+                                        <th class="py-1">Max Lean</th>
+                                        <th class="py-1">Status</th>
+                                        <th class="py-1">Feedback</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveRepTableBody">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Biomechanical Rules Legend -->
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-400">
+                        <div class="font-bold text-slate-200 mb-1">IEEE Paper Biomechanics Specification:</div>
+                        <ul class="list-disc list-inside space-y-0.5 text-[11px]">
+                            <li><strong>Depth Rule:</strong> Knee angle $\le 95^\circ$ validates parallel femur orientation.</li>
+                            <li><strong>Torso Rule:</strong> Trunk inclination $\le 42^\circ$ prevents excessive lumbar shear.</li>
+                            <li><strong>Knee Valgus Rule:</strong> Lateral knee-to-hip ratio $\ge 0.85$ avoids ACL collapse.</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: USER PROFILE & ASSESSMENT -->
+        <section id="tab-profile" class="tab-panel hidden">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Profile Form -->
+                <div class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-base font-bold text-white mb-1">User Fitness Profile & Anthropometrics</h3>
+                    <p class="text-xs text-slate-400 mb-6">Implements Section VII-A: Anthropometric variables, BMI calculation, and goal vectors.</p>
+
+                    <form id="profileForm" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Athlete Name</label>
+                                <input type="text" id="profName" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Age (Years)</label>
+                                <input type="number" id="profAge" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Biological Sex</label>
+                                <select id="profGender" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Height (cm)</label>
+                                <input type="number" step="0.1" id="profHeight" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Weight (kg)</label>
+                                <input type="number" step="0.1" id="profWeight" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Primary Fitness Goal</label>
+                                <select id="profGoal" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="muscle_gain">Hypertrophy / Muscle Gain</option>
+                                    <option value="fat_loss">Fat Loss / Body Recomposition</option>
+                                    <option value="strength">Maximal Strength</option>
+                                    <option value="endurance">Endurance & Conditioning</option>
+                                    <option value="general_fitness">General Health & Wellness</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Training Experience</label>
+                                <select id="profExperience" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="beginner">Beginner (&lt; 1 yr)</option>
+                                    <option value="intermediate">Intermediate (1–3 yrs)</option>
+                                    <option value="advanced">Advanced (3+ yrs)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Available Equipment</label>
+                                <select id="profEquipment" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="bodyweight">Bodyweight Only</option>
+                                    <option value="bodyweight_and_dumbbells">Bodyweight & Dumbbells</option>
+                                    <option value="full_gym">Full Commercial Gym Access</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Daily Activity Level</label>
+                                <select id="profActivity" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="sedentary">Sedentary (Desk Job, little exercise)</option>
+                                    <option value="lightly_active">Lightly Active (1–3 days exercise)</option>
+                                    <option value="moderately_active">Moderately Active (3–5 days exercise)</option>
+                                    <option value="very_active">Very Active (6–7 days hard workouts)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full mt-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm shadow-lg transition">
+                            Save Profile & Update Algorithmic Weights
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Anthropometric Assessment Display -->
+                <div class="md:col-span-5 flex flex-col gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Anthropometric Analysis</h4>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+                                <div class="text-xs text-slate-400">Calculated BMI</div>
+                                <div id="dispBmi" class="text-3xl font-black text-indigo-400 mt-1">22.72</div>
+                                <div id="dispBmiCat" class="text-xs text-emerald-400 font-semibold mt-1">Normal weight</div>
+                            </div>
+                            <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+                                <div class="text-xs text-slate-400">Goal Vector</div>
+                                <div id="dispGoal" class="text-sm font-bold text-white mt-1">MUSCLE GAIN</div>
+                                <div id="dispExp" class="text-xs text-indigo-300 font-medium mt-1">INTERMEDIATE</div>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 leading-relaxed">
+                            <strong>Paper Methodology Note (Section VII-A):</strong> Body Mass Index (BMI = W/H²) is utilized purely as an initial coarse screening metric and not as a definitive measure of visceral body composition or muscle density.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: WORKOUT RECOMMENDATIONS -->
+        <section id="tab-workout" class="tab-panel hidden">
+            <div class="mb-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Algorithmic Workout Recommendations</h3>
+                        <p class="text-xs text-slate-400">Exercises ranked using multi-factor objective function: <code class="text-indigo-300">S(e) = w_g*G(e) + w_l*L(e) + w_p*P(e) + w_q*Q(e) - w_r*R(e)</code></p>
+                    </div>
+                </div>
+            </div>
+            <div id="workoutListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Dynamically generated exercise cards -->
+            </div>
+        </section>
+
+        <!-- TAB 4: NUTRITION GUIDANCE -->
+        <section id="tab-nutrition" class="tab-panel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Targets -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                        <h3 class="text-base font-bold text-white mb-1">Mifflin-St Jeor Energy Targets</h3>
+                        <p class="text-xs text-slate-400 mb-4">Clinical formula based on age, gender, height, weight, and activity level.</p>
+
+                        <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">BMR</span>
+                                <div id="nutriBmr" class="text-base font-mono font-bold text-slate-200 mt-1">1725 kcal</div>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">TDEE</span>
+                                <div id="nutriTdee" class="text-base font-mono font-bold text-slate-200 mt-1">2673 kcal</div>
+                            </div>
+                            <div class="bg-indigo-950/60 p-3 rounded-xl border border-indigo-700">
+                                <span class="text-[10px] uppercase font-bold text-indigo-400">Target</span>
+                                <div id="nutriTargetCal" class="text-base font-mono font-bold text-indigo-300 mt-1">2973 kcal</div>
+                            </div>
+                        </div>
+
+                        <!-- Macro Distribution -->
+                        <div class="space-y-3 mb-4">
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-300">Daily Protein Target:</span>
+                                <span id="nutriProtein" class="text-emerald-400 font-mono">158g</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-300">Daily Carbohydrates Target:</span>
+                                <span id="nutriCarbs" class="text-cyan-400 font-mono">372g</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-300">Daily Healthy Fats Target:</span>
+                                <span id="nutriFats" class="text-amber-400 font-mono">83g</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-semibold pt-2 border-t border-slate-800">
+                                <span class="text-slate-300">Recommended Hydration:</span>
+                                <span id="nutriWater" class="text-blue-400 font-mono">3.0 L/day</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700 text-[11px] text-slate-400 leading-relaxed">
+                            <strong>Safety Boundary (Section VII-E):</strong> Values are non-medical general wellness estimates. Not intended as medical diets or therapeutic prescriptions.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Suggested Foods -->
+                <div class="lg:col-span-7 flex flex-col gap-3">
+                    <h4 class="text-sm font-bold text-white mb-1">Tailored Meal Guidance</h4>
+                    <div id="mealListContainer" class="space-y-3">
+                        <!-- Meal cards populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: PROGRESS TRACKER -->
+        <section id="tab-progress" class="tab-panel hidden">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+                    <div class="text-xs text-slate-400">Total Recorded Sessions</div>
+                    <div id="statTotalSessions" class="text-2xl font-black text-indigo-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+                    <div class="text-xs text-slate-400">Lifetime Squat Reps</div>
+                    <div id="statLifetimeReps" class="text-2xl font-black text-white mt-1">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+                    <div class="text-xs text-slate-400">Overall Form Accuracy</div>
+                    <div id="statOverallAccuracy" class="text-2xl font-black text-emerald-400 mt-1">0.0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+                    <div class="text-xs text-slate-400">Average Depth Angle</div>
+                    <div id="statAvgDepth" class="text-2xl font-black text-cyan-400 mt-1">0.0°</div>
+                </div>
+            </div>
+
+            <!-- Historical Chart -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 shadow-xl">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-4">Adherence & Form Accuracy Progression</h4>
+                <div class="h-64">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sessions Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Persisted Workout Sessions (SQLite Database)</h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-[11px] uppercase text-slate-400 border-b border-slate-800">
+                                <th class="py-2">Date & Time</th>
+                                <th class="py-2">Exercise</th>
+                                <th class="py-2">Total Reps</th>
+                                <th class="py-2">Clean Reps</th>
+                                <th class="py-2">Accuracy</th>
+                                <th class="py-2">Avg Depth</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: AI CONVERSATIONAL COACH -->
+        <section id="tab-chat" class="tab-panel hidden">
+            <div class="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl flex flex-col h-[600px]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-indigo-600/30 text-indigo-400 flex items-center justify-center font-bold">
+                            🤖
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Antigravity Conversational Coach</h3>
+                            <p class="text-[11px] text-slate-400">Context-Aware AI Assistant • Equipped with Safety Guardrails</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">Safety Mode Active</span>
+                </div>
+
+                <!-- Chat Message Stream -->
+                <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 pr-2">
+                    <div class="flex justify-start">
+                        <div class="bg-slate-800 border border-slate-700 text-slate-200 rounded-2xl rounded-tl-sm px-4 py-2.5 max-w-[85%] text-sm shadow">
+                            <div class="text-xs font-bold text-indigo-400 mb-1 flex items-center gap-1">🤖 AI Coach Assistant</div>
+                            Hello! I am your AI Fitness Coach. I can help answer questions regarding your squat depth, correcting knee cave, optimizing warm-ups, or calculating your nutrition macros. How can I help you today?
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Form -->
+                <div class="mt-4 pt-3 border-t border-slate-800 flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Ask about squat technique, knee cave, warm-up, macros..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <button id="btnSendChat" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg transition">
+                        Send
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 7: IEEE EVALUATION & BENCHMARKS -->
+        <section id="tab-evaluation" class="tab-panel hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl mb-6">
+                <h3 class="text-base font-bold text-white mb-1">Section IX Evaluation Framework & Benchmark Results</h3>
+                <p class="text-xs text-slate-400">Experimental validation metrics defined in the IEEE paper report.</p>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Rep-Count MAE</span>
+                        <div id="evalMae" class="text-2xl font-black text-indigo-400 mt-1">0.375</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Mean Absolute Error</span>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Rep Precision</span>
+                        <div id="evalPrecision" class="text-2xl font-black text-emerald-400 mt-1">0.9785</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">False-Positive Control</span>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Rep Recall</span>
+                        <div id="evalRecall" class="text-2xl font-black text-emerald-400 mt-1">0.9579</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Missed-Event Control</span>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">F1-Score</span>
+                        <div id="evalF1" class="text-2xl font-black text-cyan-400 mt-1">0.9681</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Harmonic Mean</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Form Accuracy</span>
+                        <div id="evalFormAcc" class="text-2xl font-black text-amber-400 mt-1">90.0%</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Feedback Reliability</span>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Pipeline Latency</span>
+                        <div id="evalLatency" class="text-2xl font-black text-purple-400 mt-1">24.5 ms</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Real-Time Usability (>40 FPS)</span>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Plan Adherence</span>
+                        <div id="evalAdherence" class="text-2xl font-black text-blue-400 mt-1">90.0%</div>
+                        <span class="text-[10px] text-slate-500 block mt-1">Session Completion Rate</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AUTH / LOGIN MODAL DIALOG -->
+    <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+            <button id="btnCloseAuthModal" class="absolute right-4 top-4 text-slate-400 hover:text-white text-xl font-bold w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center">
+                ✕
+            </button>
+
+            <!-- Modal Header -->
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-2xl mx-auto mb-2 border border-indigo-500/30">
+                    🔐
+                </div>
+                <h3 class="text-xl font-black text-white">Athlete Access Portal</h3>
+                <p class="text-xs text-slate-400 mt-1">Sign in or register to sync your workouts & nutrition</p>
+            </div>
+
+            <!-- Auth Mode Switcher Tabs -->
+            <div class="flex bg-slate-800/80 p-1 rounded-xl mb-5 border border-slate-700/80">
+                <button id="authTabLogin" class="flex-1 py-2 text-xs font-bold rounded-lg transition bg-indigo-600 text-white">
+                    Sign In
+                </button>
+                <button id="authTabRegister" class="flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
+                    Create Account
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Username</label>
+                    <input type="text" id="loginUsername" value="arsh" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                    <input type="password" id="loginPassword" value="fitness2026" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div id="loginErrorMsg" class="text-xs text-rose-400 hidden"></div>
+
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg transition">
+                    Sign In to Dashboard
+                </button>
+
+                <!-- 1-Click Demo Fill -->
+                <div class="pt-2 border-t border-slate-800">
+                    <button type="button" id="btnQuickDemoLogin" class="w-full py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <span>⚡</span> 1-Click Sign In as Arsh Mittal (Demo)
+                    </button>
+                </div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                    <input type="text" id="regFullName" placeholder="e.g. Arsh Mittal" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Choose Username</label>
+                    <input type="text" id="regUsername" placeholder="e.g. arshmittal" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Create Password</label>
+                    <input type="password" id="regPassword" placeholder="••••••••" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div id="regErrorMsg" class="text-xs text-rose-400 hidden"></div>
+
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg transition">
+                    Register & Enter Coach
+                </button>
+            </form>
+
+            <!-- Guest Mode -->
+            <div class="mt-4 text-center">
+                <button type="button" id="btnContinueGuest" class="text-xs text-slate-400 hover:text-slate-200 underline">
+                    Continue as Guest (No login needed)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer with Paper Citation -->
+    <footer class="bg-[#0f172a] border-t border-slate-800 px-6 py-4 text-center text-xs text-slate-500">
+        Based on: <cite class="text-slate-400">"AI Personal Fitness Coach: An Intelligent System for Personalized Workout, Exercise Form Correction, and Nutrition Guidance"</cite> by Arsh Mittal (2026).
+    </footer>
+
+    <!-- Main App Script -->
+    <script src="/static/js/squat_vision.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
