@@ -38,7 +38,7 @@ python3 app.py
 
 Or using uvicorn directly:
 ```bash
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app:app --host 0.0.0.0 --port 8001 --reload
 ```
 
 ### 2b. Enable the LLM coach (optional)
@@ -50,7 +50,7 @@ python3 app.py
 Without a key the chatbot automatically falls back to the offline rule-based coach. The chat bubble shows `(LLM)`, `(offline)` or `(safety)` so you can see which layer answered.
 
 ### 3. Open in Browser
-Open [http://localhost:8000](http://localhost:8000) in your web browser.
+Open [http://localhost:8001](http://localhost:8001) in your web browser.
 
 ### 4. Squat Biomechanics Analyzer Features
 - **Start Webcam:** Grants real-time browser webcam access with MediaPipe Pose tracking directly on-device in WebGL (0 server upload latency, 100% private).
